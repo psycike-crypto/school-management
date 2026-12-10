@@ -1,21 +1,23 @@
 {
   "name": "school-management",
-  "version": "1.1.1",
-  "description": "School management application with secure sessions, audit trail, and logbook",
+  "version": "2.0.0",
+  "description": "VAATIA NEXUS production school-management application",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "check": "node --check server/index.js && node --check server/db.js && node --check js/app.js && node --check test/sql-injection.test.js",
-    "test": "node --test test/*.test.js"
+    "check": "node --check server/index.js && node --check server/db.js && node --check server/migrations.js && node --check server/access-requests.js && node --check server/staff-chat.js && node --check js/app.js && node --check js/staff-chat.js",
+    "test": "node --test test/*.test.js",
+    "backup": "node scripts/backup.js"
   },
+  "engines": { "node": ">=20" },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
     "connect-sqlite3": "^0.9.15",
     "express": "^4.19.2",
     "express-rate-limit": "^7.5.0",
     "express-session": "^1.18.1",
-    "helmet": "^8.1.0",
-    "better-sqlite3": "^11.10.0"
+    "helmet": "^8.1.0"
   }
 }

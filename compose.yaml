@@ -1,0 +1,21 @@
+services:
+  nexus:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      SESSION_SECRET: ${SESSION_SECRET}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-School Administrator}
+      SCHOOL_DB_PATH: /secure/data/school.db
+      BACKUP_DIR: /secure/backups
+    volumes:
+      - nexus_data:/secure/data
+      - nexus_backups:/secure/backups
+volumes:
+  nexus_data:
+  nexus_backups:
