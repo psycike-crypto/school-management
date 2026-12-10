@@ -24,39 +24,30 @@
 
       <div class="login-heading">
         <h1>Welcome Back</h1>
-        <p>Sign in to your account</p>
+        <p>Sign in to your school account</p>
       </div>
 
       <div class="login-fields">
         <label class="floating-field" for="email">
-          <span>Email</span>
-          <input id="email" name="email" type="email" autocomplete="username" placeholder=" " required maxlength="254" />
+          <span>Gmail account or school email</span>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="you@gmail.com" required maxlength="254" />
         </label>
 
         <label class="floating-field password-field" for="password">
           <span>Password</span>
-          <input id="password" name="password" type="password" autocomplete="current-password" placeholder=" " required maxlength="200" />
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required maxlength="200" />
           <button class="password-submit" type="submit" aria-label="Sign in">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
           </button>
         </label>
       </div>
 
+      <p class="login-hint">Staff and families: use the Gmail address registered with the school. Administrators can use their assigned custom email. Enter your Vaatia Nexus password—not your Google password.</p>
       <p class="fine" id="loginError" role="alert"></p>
 
-      <button class="forgot-link" type="button" id="forgotPassword">Forgot Password?</button>
-
-      <div class="or-divider"><span>or</span></div>
-
-      <p class="account-note">Authorized personnel only</p>
-      <div class="social-row" aria-label="Account assistance">
-        <button type="button" class="social-button" title="Contact Google Workspace administrator" aria-label="Google account assistance">
-          <span class="google-g">G</span>
-        </button>
-        <button type="button" class="social-button" title="Contact Microsoft administrator" aria-label="Microsoft account assistance">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" /></svg>
-        </button>
-      </div>
+      <p class="account-help">Forgot your Vaatia Nexus password? Contact your school administrator.</p>
+      <div class="or-divider"><span>VAATIA COLLEGE MAKURDI</span></div>
+      <p class="account-note">Authorized accounts only</p>
     </form>
   </section>
 
