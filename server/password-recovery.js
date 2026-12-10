@@ -3,8 +3,7 @@ const crypto = require('node:crypto');
 async function sendResetEmail(email, resetUrl) {
   const host = process.env.SMTP_HOST;
   if (!host) throw new Error('SMTP is not configured');
-  let nodemailer;
-  try { nodemailer = require('nodemailer'); } catch { throw new Error('Email dependency is not installed'); }
+  const nodemailer = require('nodemailer');
   const transporter = nodemailer.createTransport({
     host,
     port: Number(process.env.SMTP_PORT || 587),
@@ -15,17 +14,16 @@ async function sendResetEmail(email, resetUrl) {
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
     to: email,
     subject: 'VAATIA NEXUS password reset',
-    text: `A password reset was requested for your VAATIA NEXUS account. Open this link within 30 minutes:\n\n${resetUrl}\n\nIf you did not request this, ignore this email.`,
+    text: `A password reset was requested for your account. Open this link within 30 minutes:\n\n${resetUrl}\n\nIf you did not request this, ignore this email.`,
     html: `<p>A password reset was requested for your VAATIA NEXUS account.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 30 minutes. If you did not request this, ignore this email.</p>`
   });
 }
 
-module.exports = function passwordRecoveryRoutes({ app, db, requireAuth, requireRole, audit }) {
+module.exports = function passwordRecoveryRoutes({ app, db, requireAuth, requireRole, audit, passwordResetLimiter }) {
   const sql = db.db;
-  const REQUEST_LIMIT = 5;
 
-  app.post('/api/auth/password-reset/request', async (req, res) => {
-    const email = String(req.body?.email || '').trim().toLowerEmail?.() || String(req.body?.email || '').trim().toLowerCase();
+  app.post('/api/auth/password-reset/request', passwordResetLimiter, async (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
     const generic = { ok: true, message: 'If the account exists and email delivery is configured, reset instructions will be sent.' };
     if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return res.status(200).json(generic);
 
@@ -44,10 +42,10 @@ module.exports = function passwordRecoveryRoutes({ app, db, requireAuth, require
         audit(req, 'auth.password_reset_email_failed', 'user', user.id, 'Password reset requested but email delivery failed.');
       }
     }
-    return res.status(200).json(generic);
+    res.status(200).json(generic);
   });
 
-  app.post('/api/auth/password-reset/confirm', async (req, res, next) => {
+  app.post('/api/auth/password-reset/confirm', passwordResetLimiter, async (req, res, next) => {
     try {
       const email = String(req.body?.email || '').trim().toLowerCase();
       const rawToken = String(req.body?.token || '').trim();
@@ -56,21 +54,17 @@ module.exports = function passwordRecoveryRoutes({ app, db, requireAuth, require
         return res.status(400).json({ error: 'A valid email, reset token, and 12–200 character password are required.' });
       }
       const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-      const reset = sql.prepare(`SELECT r.id,r.user_id,r.expires_at,u.email,u.is_active
-        FROM password_resets r JOIN users u ON u.id=r.user_id
-        WHERE r.token_hash=? AND r.used_at IS NULL AND u.email=?`).get(tokenHash, email);
+      const reset = sql.prepare(`SELECT r.id,r.user_id,r.expires_at,u.is_active FROM password_resets r JOIN users u ON u.id=r.user_id WHERE r.token_hash=? AND r.used_at IS NULL AND u.email=?`).get(tokenHash, email);
       if (!reset || reset.is_active !== 1 || new Date(reset.expires_at).getTime() <= Date.now()) {
         return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
       }
       const bcrypt = require('bcryptjs');
       const passwordHash = await bcrypt.hash(password, 12);
-      const transaction = sql.transaction(() => {
+      sql.transaction(() => {
         sql.prepare('UPDATE users SET password_hash=?,password=\'\',password_updated_at=?,failed_login_attempts=0,locked_until=NULL WHERE id=?')
           .run(passwordHash, new Date().toISOString(), reset.user_id);
-        sql.prepare("UPDATE password_resets SET used_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").run(reset.id);
         sql.prepare("UPDATE password_resets SET used_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id=? AND used_at IS NULL").run(reset.user_id);
-      });
-      transaction();
+      })();
       audit(req, 'auth.password_reset_completed', 'user', reset.user_id, 'Password reset by email link.');
       res.json({ ok: true, message: 'Password updated. Sign in with your new password.' });
     } catch (error) { next(error); }
@@ -82,19 +76,22 @@ module.exports = function passwordRecoveryRoutes({ app, db, requireAuth, require
       const password = String(req.body?.password || '');
       if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid user ID.' });
       if (password.length < 12 || password.length > 200) return res.status(400).json({ error: 'Password must contain 12–200 characters.' });
-      const user = sql.prepare('SELECT id,email,display_name,is_active FROM users WHERE id=?').get(id);
+      const user = sql.prepare('SELECT id,email,display_name FROM users WHERE id=?').get(id);
       if (!user) return res.status(404).json({ error: 'User not found.' });
       const bcrypt = require('bcryptjs');
       const passwordHash = await bcrypt.hash(password, 12);
-      const transaction = sql.transaction(() => {
+      sql.transaction(() => {
         sql.prepare('UPDATE users SET password_hash=?,password=\'\',password_updated_at=?,failed_login_attempts=0,locked_until=NULL,is_active=1 WHERE id=?')
           .run(passwordHash, new Date().toISOString(), id);
         sql.prepare("UPDATE password_resets SET used_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id=? AND used_at IS NULL").run(id);
-      });
-      transaction();
+      })();
       audit(req, 'auth.password_reset_admin', 'user', id, `Administrator reset password for ${user.email}.`);
       res.json({ ok: true, message: `Password reset for ${user.display_name}.` });
     } catch (error) { next(error); }
+  });
+
+  app.get('/api/users', requireAuth, requireRole('admin', 'principal'), (req, res) => {
+    res.json(sql.prepare('SELECT id,email,role,display_name,is_active,last_login_at FROM users ORDER BY display_name').all());
   });
 
   return app;
