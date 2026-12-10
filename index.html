@@ -1,65 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="referrer" content="same-origin" />
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="referrer" content="same-origin" />
   <title>VAATIA NEXUS — Sign in</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css" /><link rel="stylesheet" href="css/access.css" />
   <script src="js/app.js" defer></script>
 </head>
 <body>
   <section id="loginScreen" aria-label="Vaatia Nexus sign in">
-    <div class="login-orb orb-left" aria-hidden="true"></div>
-    <div class="login-orb orb-right" aria-hidden="true"></div>
-
+    <div class="login-orb orb-left" aria-hidden="true"></div><div class="login-orb orb-right" aria-hidden="true"></div>
     <form class="login-card" id="loginForm">
-      <div class="login-brand">
-        <div class="login-crest"><img src="vcm-logo.png" alt="Vaatia College Makurdi" onerror="this.src='https://vaatiacollege.com.ng/Media%20Content/vcm-logo.png'" /></div>
-        <span>VAATIA NEXUS</span>
-      </div>
-
-      <div class="login-heading">
-        <h1>Welcome Back</h1>
-        <p>Sign in to your school account</p>
-      </div>
-
+      <div class="login-brand"><div class="login-crest"><img src="vcm-logo.png" alt="Vaatia College Makurdi" onerror="this.src='https://vaatiacollege.com.ng/Media%20Content/vcm-logo.png'" /></div><span>VAATIA NEXUS</span></div>
+      <div class="login-heading"><h1>Welcome Back</h1><p>Sign in to your school account</p></div>
       <div class="login-fields">
-        <label class="floating-field" for="email">
-          <span>Gmail account or school email</span>
-          <input id="email" name="email" type="email" autocomplete="username" placeholder="you@gmail.com" required maxlength="254" />
-        </label>
-
-        <label class="floating-field password-field" for="password">
-          <span>Password</span>
-          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required maxlength="200" />
-          <button class="password-submit" type="submit" aria-label="Sign in">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-          </button>
-        </label>
+        <label class="floating-field" for="email"><span>Gmail account or school email</span><input id="email" name="email" type="email" autocomplete="username" placeholder="you@gmail.com" required maxlength="254" /></label>
+        <label class="floating-field password-field" for="password"><span>Password</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required maxlength="200" /><button class="password-submit" type="submit" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></button></label>
       </div>
-
-      <p class="login-hint">Staff and families: use the Gmail address registered with the school. Administrators can use their assigned custom email. Enter your Vaatia Nexus password—not your Google password.</p>
+      <p class="login-hint">Use the email registered with the school and your Vaatia Nexus password. Administrators may use their assigned custom email.</p>
       <p class="fine" id="loginError" role="alert"></p>
-
-      <p class="account-help">Forgot your Vaatia Nexus password? Contact your school administrator.</p>
+      <button class="forgot-link" type="button" id="forgotPassword">Need help signing in?</button>
       <div class="or-divider"><span>VAATIA COLLEGE MAKURDI</span></div>
-      <p class="account-note">Authorized accounts only</p>
+      <p class="account-note">New to the portal?</p><button class="request-link" type="button" id="showRequest">Request an account</button>
+    </form>
+
+    <form class="login-card request-card" id="requestForm" hidden>
+      <div class="login-brand"><div class="login-crest"><img src="vcm-logo.png" alt="Vaatia College Makurdi" /></div><span>VAATIA NEXUS</span></div>
+      <div class="login-heading"><h1>Request access</h1><p>Your request will be reviewed by the school administrator</p></div>
+      <label class="request-field">Full name<input name="full_name" autocomplete="name" required maxlength="100" placeholder="Your full name" /></label>
+      <label class="request-field">Gmail or school email<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@gmail.com" /></label>
+      <label class="request-field">Request access as<select name="role" id="requestRole" required><option value="">Choose your role</option><option value="teacher">Teacher</option><option value="parent">Parent / Guardian</option><option value="academics">Academic staff</option><option value="dean">Dean of Studies</option><option value="vpadmin">Vice Principal</option><option value="bursar">Bursary</option><option value="hostel">Hostel staff</option></select></label>
+      <label class="request-field" id="wardRequestField" hidden>Ward's student ID<input name="ward_id" maxlength="40" placeholder="Student ID supplied by the school" /></label>
+      <label class="request-field" id="subjectRequestField" hidden>Subjects you teach<input name="subjects" maxlength="500" placeholder="e.g. Mathematics, Basic Technology" /></label>
+      <label class="request-field">Create a Vaatia Nexus password<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="200" placeholder="At least 12 characters" /></label>
+      <label class="request-field">Additional details (optional)<textarea name="message" rows="3" maxlength="1000" placeholder="Class, relationship, or other information for the reviewer"></textarea></label>
+      <p class="request-security">Your password is stored as a secure hash and is never shown to the reviewer. Your account stays pending until an administrator approves it and assigns the appropriate student or subject links.</p>
+      <p class="fine" id="requestError" role="alert"></p>
+      <button class="btn btn-gold request-submit" type="submit">Send join request</button>
+      <button class="request-link" type="button" id="showLogin">Back to sign in</button>
     </form>
   </section>
 
   <section id="app">
-    <aside>
-      <div class="brand"><div class="crest"><img src="vcm-logo.png" alt="Vaatia College logo" /></div><div><strong>VAATIA NEXUS</strong><small>KNOWLEDGE &amp; SERVICE</small></div></div>
-      <nav id="nav"><button data-view="dashboard">Dashboard</button><button data-view="students">Students</button><button data-view="logbook">Logbook</button><button data-view="audit" id="auditNav" hidden>Audit trail</button></nav>
+    <aside><div class="brand"><div class="crest"><img src="vcm-logo.png" alt="Vaatia College logo" /></div><div><strong>VAATIA NEXUS</strong><small>KNOWLEDGE &amp; SERVICE</small></div></div>
+      <nav id="nav"><button data-view="dashboard">Dashboard</button><button data-view="students" id="studentsNav">Students</button><button data-view="logbook">Logbook</button><button data-view="audit" id="auditNav" hidden>Audit trail</button><button data-view="requests" id="requestsNav" hidden>Join requests</button></nav>
       <div class="who">Signed in as<br /><b id="whoName">—</b><span id="whoRole">—</span><button class="btn btn-sm btn-gold" id="logoutButton" style="margin-top:10px;width:auto">Sign out</button></div>
     </aside>
     <div><header class="top"><div><h2 id="pageTitle">Dashboard</h2><div class="meta">Vaatia College Makurdi · Secure school workspace</div></div><div class="bellwrap"><span id="connectionStatus" class="tag ok">Connected</span></div></header>
-      <main class="content" id="view" aria-live="polite"></main><div class="toast" id="toast" role="status"></div>
-      <footer class="appf">VAATIA NEXUS · Authorized use only</footer>
+      <main class="content" id="view" aria-live="polite"></main><div class="toast" id="toast" role="status"></div><footer class="appf">VAATIA NEXUS · Authorized use only</footer>
     </div>
   </section>
 </body>

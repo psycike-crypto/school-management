@@ -1,0 +1,30 @@
+/* Join-request form and administrator review styles. */
+#loginScreen { padding: 28px 14px; }
+#loginScreen > .login-card[hidden] { display: none; }
+.request-card { width: min(500px, calc(100vw - 28px)); max-height: calc(100vh - 40px); min-height: 0; overflow-y: auto; padding-top: 30px; }
+.request-card .login-brand { margin-bottom: 20px; }
+.request-card .login-heading h1 { font-size: clamp(1.8rem, 6vw, 2.45rem); }
+.request-card .login-heading p { margin-bottom: 20px; line-height: 1.5; }
+.request-field { position: relative; display: block; margin: 12px 0 0; color: #a9beda; font-size: .73rem; font-weight: 700; }
+.request-field input, .request-field select, .request-field textarea {
+  display: block; width: 100%; margin-top: 6px; border: 1px solid rgba(185,210,242,.2); border-radius: 12px;
+  padding: 11px 13px; outline: 0; color: #f5f8ff; background: rgba(8,19,38,.78);
+}
+.request-field select option { color: #172033; background: #fff; }
+.request-field textarea { resize: vertical; }
+.request-field input:focus, .request-field select:focus, .request-field textarea:focus { border-color: #69b4ff; box-shadow: 0 0 0 3px rgba(49,135,255,.12); }
+.request-security { position: relative; margin: 12px 0 3px; color: #91a8c9; font-size: .68rem; line-height: 1.6; }
+.request-submit { position: relative; margin-top: 8px; }
+.request-link { position: relative; display: block; margin: 15px auto 0; border: 0; background: none; color: #77baff; font-weight: 700; }
+.request-link:hover { color: #c1e0ff; }
+.request-review-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+.request-review h3 { margin: 0 0 4px; }
+.request-review-head p, .request-review > p { margin: 5px 0 12px; color: #68778e; }
+.request-proposal { padding: 10px 12px; border-radius: 10px; background: #f2f6fc; font-size: .86rem; }
+.review-form { display:grid; gap:10px; }
+.review-form label { display:grid; gap:5px; color:#5f6e84; font-size:.78rem; font-weight:700; }
+.review-form input, .review-form select { width:100%; border:1px solid #dfe8f7; border-radius:10px; padding:10px 12px; color:#18212f; background:#fff; }
+.request-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:5px; }
+.reject-button { border:1px solid #f1c8cc; background:#fff5f5; color:#a83242; }
+.reviewed-row { padding:13px 18px; }
+@media (max-width:540px) { #loginScreen { padding:14px 0; align-items:center; } .request-card { margin:8px; padding:26px 20px; } .request-actions > button { width:100%; } }
