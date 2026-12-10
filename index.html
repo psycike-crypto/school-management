@@ -4,30 +4,65 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="same-origin" />
-  <title>VAATIA NEXUS — School Operating System</title>
+  <title>VAATIA NEXUS — Sign in</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/app.js" defer></script>
 </head>
 <body>
-  <section id="loginScreen">
-    <div class="hero"><div>
-      <div class="crest"><img src="vcm-logo.png" alt="Vaatia College Makurdi logo" onerror="this.src='https://vaatiacollege.com.ng/Media%20Content/vcm-logo.png'" /></div>
-      <div class="motto">Knowledge &amp; Service</div><h1>VAATIA <em>NEXUS</em></h1>
-      <p>Secure school operations for Vaatia College Makurdi. Sign in with an account provisioned by your school administrator.</p>
-      <div class="hero-stats"><div class="hs"><b>School</b><span>Operations</span></div><div class="hs"><b>Secure</b><span>Session login</span></div><div class="hs"><b>Live</b><span>Audit &amp; logbooks</span></div></div>
-    </div><p class="fine">Authorized school personnel only.</p></div>
-    <div class="login-pane"><form class="login-card" id="loginForm">
-      <h2>Sign in</h2><p class="sub">Use your assigned school account.</p>
-      <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254" />
-      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
-      <button class="btn btn-gold" type="submit">Sign in securely</button><p class="fine" id="loginError" role="alert"></p>
-    </form></div>
+  <section id="loginScreen" aria-label="Vaatia Nexus sign in">
+    <div class="login-orb orb-left" aria-hidden="true"></div>
+    <div class="login-orb orb-right" aria-hidden="true"></div>
+
+    <form class="login-card" id="loginForm">
+      <div class="login-brand">
+        <div class="login-crest"><img src="vcm-logo.png" alt="Vaatia College Makurdi" onerror="this.src='https://vaatiacollege.com.ng/Media%20Content/vcm-logo.png'" /></div>
+        <span>VAATIA NEXUS</span>
+      </div>
+
+      <div class="login-heading">
+        <h1>Welcome Back</h1>
+        <p>Sign in to your account</p>
+      </div>
+
+      <div class="login-fields">
+        <label class="floating-field" for="email">
+          <span>Email</span>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder=" " required maxlength="254" />
+        </label>
+
+        <label class="floating-field password-field" for="password">
+          <span>Password</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder=" " required maxlength="200" />
+          <button class="password-submit" type="submit" aria-label="Sign in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          </button>
+        </label>
+      </div>
+
+      <p class="fine" id="loginError" role="alert"></p>
+
+      <button class="forgot-link" type="button" id="forgotPassword">Forgot Password?</button>
+
+      <div class="or-divider"><span>or</span></div>
+
+      <p class="account-note">Authorized personnel only</p>
+      <div class="social-row" aria-label="Account assistance">
+        <button type="button" class="social-button" title="Contact Google Workspace administrator" aria-label="Google account assistance">
+          <span class="google-g">G</span>
+        </button>
+        <button type="button" class="social-button" title="Contact Microsoft administrator" aria-label="Microsoft account assistance">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z" /></svg>
+        </button>
+      </div>
+    </form>
   </section>
+
   <section id="app">
-    <aside><div class="brand"><div class="crest"><img src="vcm-logo.png" alt="Vaatia College logo" /></div><div><strong>VAATIA NEXUS</strong><small>KNOWLEDGE &amp; SERVICE</small></div></div>
+    <aside>
+      <div class="brand"><div class="crest"><img src="vcm-logo.png" alt="Vaatia College logo" /></div><div><strong>VAATIA NEXUS</strong><small>KNOWLEDGE &amp; SERVICE</small></div></div>
       <nav id="nav"><button data-view="dashboard">Dashboard</button><button data-view="students">Students</button><button data-view="logbook">Logbook</button><button data-view="audit" id="auditNav" hidden>Audit trail</button></nav>
       <div class="who">Signed in as<br /><b id="whoName">—</b><span id="whoRole">—</span><button class="btn btn-sm btn-gold" id="logoutButton" style="margin-top:10px;width:auto">Sign out</button></div>
     </aside>
