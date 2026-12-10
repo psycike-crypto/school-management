@@ -15,6 +15,17 @@ Open <http://localhost:3000>. The bootstrap account is created only when the ema
 
 In production, set `NODE_ENV=production` and a unique `SESSION_SECRET` of at least 32 characters. Terminate TLS at the app or trusted reverse proxy; secure cookies are enabled in production. Back up `data/school.db` and `data/sessions.sqlite` using a SQLite-aware backup procedure. Keep the `data/` directory private and never commit it.
 
+## SQL injection protections
+
+All SQL containing request, session, or user-supplied values uses SQLite prepared statements and bound parameters. User-provided values are never concatenated into SQL strings. SQL schema setup uses fixed application-owned statements; the migration's `PRAGMA table_info` is restricted to the fixed `users` identifier. Use the same rule for future filters or sort fields: parameterize values, and allowlist SQL identifiers/operators because they cannot be bound as values.
+
+Regression tests submit SQL-looking values to account lookup, student CRUD, audit events, and logbook storage and check that they remain literal data and do not alter query behavior. Run them with:
+
+```sh
+npm test
+npm run check
+```
+
 ## Security and operations
 
 - Passwords are hashed with bcrypt; the app no longer has demo credentials or client-side identity/role assertions.
@@ -38,4 +49,4 @@ Login and other mutation requests must include the CSRF token returned by `GET /
 
 ## Database
 
-SQLite data is stored in `data/school.db`; session data is stored in `data/sessions.sqlite`. Existing school records are retained. The earlier PostgreSQL `server/schema.sql` is not used by this SQLite runtime.
+SQLite data is stored in `data/school.db`; session data is stored in `data/sessions.sqlite`. The database location can be overridden with `SCHOOL_DB_PATH` (useful for isolated tests). Existing school records are retained. The earlier PostgreSQL `server/schema.sql` is not used by this SQLite runtime.

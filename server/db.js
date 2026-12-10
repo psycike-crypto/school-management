@@ -4,14 +4,18 @@ const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 
 const dataDir = path.join(__dirname, '..', 'data');
-fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
-const db = new Database(path.join(dataDir, 'school.db'));
+const dbPath = process.env.SCHOOL_DB_PATH || path.join(dataDir, 'school.db');
+fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
+const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.pragma('busy_timeout = 5000');
 
+// PRAGMA identifiers cannot be supplied as bind parameters. Keep the table name
+// restricted to the one schema table this migration inspects.
 function hasColumn(table, column) {
-  return db.prepare(`PRAGMA table_info(${table})`).all().some((row) => row.name === column);
+  if (table !== 'users') throw new TypeError('Unsupported schema table.');
+  return db.prepare('PRAGMA table_info(users)').all().some((row) => row.name === column);
 }
 
 function initialise() {
@@ -115,4 +119,4 @@ function createLogbook({ authorId, category, subject, body }) {
     FROM logbook_entries l JOIN users u ON u.id=l.author_id WHERE l.id=?`).get(result.lastInsertRowid);
 }
 
-module.exports = { db, recordAudit, findUserForLogin, createUser, getStudents, getStudentById, saveStudent, getVPData, saveVPData, listAudit, listLogbook, createLogbook };
+module.exports = { db, dbPath, recordAudit, findUserForLogin, createUser, getStudents, getStudentById, saveStudent, getVPData, saveVPData, listAudit, listLogbook, createLogbook };
