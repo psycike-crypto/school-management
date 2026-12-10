@@ -1,15 +1,20 @@
 {
   "name": "school-management",
-  "version": "1.0.0",
-  "description": "School management backend with SQLite database and static front-end",
+  "version": "1.1.0",
+  "description": "School management application with secure sessions, audit trail, and logbook",
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "check": "node --check server/index.js && node --check server/db.js && node --check js/app.js"
   },
   "dependencies": {
-    "better-sqlite3": "^11.10.0",
-    "cors": "^2.9.1",
-    "express": "^4.19.2"
+    "bcryptjs": "^2.4.3",
+    "connect-sqlite3": "^0.9.15",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.1.0",
+    "better-sqlite3": "^11.10.0"
   }
 }

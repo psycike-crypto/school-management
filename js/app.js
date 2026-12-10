@@ -1,397 +1,107 @@
-const USERS = {
-  'principal@vaatiacollege.com.ng': { name: 'Mr. T.O. Vaatia', role: 'Principal', access: 'all' },
-  'admin@vaatiacollege.com.ng': { name: 'College Admin', role: 'Admin', access: 'admin' },
-  'vpadmin@vaatiacollege.com.ng': { name: 'Mr. M.C. Itodo', role: 'Vice Principal Administration', access: 'vpadmin' },
-  'academics@vaatiacollege.com.ng': { name: 'Mr. S.T. Dzapine', role: 'Vice Principal Academics', access: 'acad' },
-  'dean@vaatiacollege.com.ng': { name: 'Mr. O. Pius', role: 'Dean of Studies', access: 'dean' },
-  'bursar@vaatiacollege.com.ng': { name: 'Bursary Office', role: 'Bursar', access: 'fee' },
-  'hostel@vaatiacollege.com.ng': { name: 'House System', role: 'Hostel Master', access: 'host' },
-  'teacher@vaatiacollege.com.ng': { name: 'Mr. T.T. Tyohuna', role: 'Mathematics Teacher', access: 'teach' },
-  'parent@vaatiacollege.com.ng': { name: 'Mrs. M. Terhemba', role: 'Parent', access: 'parent' }
-};
+const state = { user: null, csrf: null, students: [], logbook: [], audit: [], stream: null };
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
-const DESK_NAV = {
-  all: [['dashboard', 'Command Centre']],
-  admin: [['dashboard', 'Command Centre'], ['students', 'Student Registry']],
-  vpadmin: [['dashboard', 'Command Centre'], ['vp', 'VP Administration']],
-  acad: [['dashboard', 'Command Centre'], ['students', 'Academics']],
-  dean: [['dashboard', 'Command Centre'], ['students', 'Dean of Studies']],
-  fee: [['dashboard', 'Command Centre'], ['fees', 'Bursary desk']],
-  host: [['dashboard', 'Command Centre'], ['students', 'Boarding houses']],
-  teach: [['dashboard', 'Command Centre'], ['teacher', 'My teaching desk']],
-  parent: [['dashboard', 'Command Centre'], ['students', 'My ward']]
-};
-
-const HOME = {
-  all: 'dashboard',
-  admin: 'dashboard',
-  vpadmin: 'vp',
-  acad: 'dashboard',
-  dean: 'dashboard',
-  fee: 'fees',
-  host: 'dashboard',
-  teach: 'teacher',
-  parent: 'students'
-};
-
-let current = null;
-let students = [];
-let vpData = { expenses: [], staff: [], events: [] };
-
-function fill(email) {
-  const input = document.getElementById('email');
-  if (input) input.value = email;
-}
-
-function toggleTeachMenu() {
-  const menu = document.getElementById('teachMenu');
-  if (menu) {
-    menu.classList.toggle('show');
+async function api(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body) headers['Content-Type'] = 'application/json';
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(options.method)) headers['X-CSRF-Token'] = state.csrf;
+  const response = await fetch(url, { ...options, headers, credentials: 'same-origin' });
+  if (response.status === 401) { signedOut(); throw new Error('Your session expired. Please sign in again.'); }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || 'Request failed.');
   }
+  return response.status === 204 ? null : response.json();
 }
-
-function pickTeacher() {
-  const sel = document.getElementById('teachPick');
-  if (!sel) return;
-  const pick = sel.value || 'teacher@vaatiacollege.com.ng';
-  fill(pick);
-  document.getElementById('pass').value = 'nexus2026';
-  login();
+async function getCsrf() { const data = await api('/api/auth/csrf'); state.csrf = data.csrfToken; }
+function toast(message) { $('toast').textContent = message; $('toast').style.display = 'block'; setTimeout(() => { $('toast').style.display = 'none'; }, 3000); }
+function canAudit() { return ['admin', 'principal'].includes(state.user?.role); }
+function signedOut() {
+  state.user = null; state.csrf = null;
+  if (state.stream) state.stream.close();
+  state.stream = null;
+  $('app').classList.remove('open'); $('loginScreen').style.display = 'grid';
+  $('loginForm').reset();
 }
-
-function login() {
-  const email = (document.getElementById('email')?.value || '').trim().toLowerCase();
-  const pass = document.getElementById('pass')?.value || '';
-  if (pass !== 'nexus2026' || !USERS[email]) {
-    alert('Use a demo role and password nexus2026');
-    return;
-  }
-
-  current = { email, ...USERS[email] };
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('app').classList.add('open');
-  document.getElementById('whoName').textContent = current.name;
-  document.getElementById('whoRole').textContent = current.role;
-  buildNav();
-  show(HOME[current.access] || 'dashboard');
-}
-
-function logout() {
-  current = null;
-  document.getElementById('app').classList.remove('open');
-  document.getElementById('loginScreen').style.display = 'grid';
-}
-
-function buildNav() {
-  const nav = document.getElementById('nav');
-  const items = DESK_NAV[current?.access || 'all'];
-  nav.innerHTML = items.map(([id, label]) => `
-    <button data-id="${id}" onclick="show('${id}')">${label}</button>
-  `).join('');
-  document.querySelectorAll('nav button').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.id === (HOME[current?.access || 'all'] || 'dashboard'));
-  });
-}
-
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.display = 'block';
-  setTimeout(() => {
-    t.style.display = 'none';
-  }, 2600);
-}
-
-function show(id) {
-  if (!current) return;
-  const allowed = (DESK_NAV[current.access] || DESK_NAV.all).map(([key]) => key);
-  if (id && !allowed.includes(id)) {
-    id = HOME[current.access] || allowed[0];
-  }
-  document.querySelectorAll('nav button').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.id === id);
-  });
-
-  const titles = {
-    dashboard: 'Command Centre',
-    students: 'Student Registry',
-    fees: 'Bursary Desk',
-    teacher: 'Teaching Desk',
-    vp: 'VP Administration'
-  };
-  document.getElementById('pageTitle').textContent = titles[id] || 'Command Centre';
-
-  const handlers = {
-    dashboard: renderDashboard,
-    students: renderStudents,
-    fees: renderFees,
-    teacher: renderTeacher,
-    vp: renderVP
-  };
-
-  document.getElementById('view').innerHTML = handlers[id] ? handlers[id]() : renderDashboard();
-}
-
-async function loadStudents() {
+async function login(event) {
+  event.preventDefault(); $('loginError').textContent = '';
   try {
-    const response = await fetch('/api/students');
-    if (!response.ok) throw new Error('Failed to load students');
-    students = await response.json();
-  } catch (error) {
-    console.error(error);
-    students = [];
-  }
+    await getCsrf();
+    const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+    state.user = result.user; state.csrf = result.csrfToken;
+    await enterApp();
+  } catch (error) { $('loginError').textContent = error.message; }
 }
-
-async function loadVP() {
-  try {
-    const response = await fetch('/api/vp');
-    if (!response.ok) throw new Error('Failed to load VP data');
-    vpData = await response.json();
-  } catch (error) {
-    console.error(error);
-    vpData = { expenses: [], staff: [], events: [] };
-  }
+async function enterApp() {
+  $('loginScreen').style.display = 'none'; $('app').classList.add('open');
+  $('whoName').textContent = state.user.name; $('whoRole').textContent = state.user.role;
+  $('auditNav').hidden = !canAudit();
+  $('nav').querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
+  $('logoutButton').onclick = async () => { try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {} signedOut(); };
+  await Promise.all([loadStudents(), loadLogbook()]);
+  showView('dashboard');
+  connectActivity();
 }
-
-async function init() {
-  await loadStudents();
-  await loadVP();
-  if (current) show(HOME[current.access] || 'dashboard');
+async function loadStudents() { state.students = await api('/api/students'); }
+async function loadLogbook() { state.logbook = await api('/api/logbook'); }
+function showView(view) {
+  if (view === 'audit' && !canAudit()) view = 'dashboard';
+  const titles = { dashboard: 'Dashboard', students: 'Student registry', logbook: 'School logbook', audit: 'Live audit trail' };
+  $('pageTitle').textContent = titles[view] || titles.dashboard;
+  $('nav').querySelectorAll('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
+  if (view === 'students') renderStudents();
+  else if (view === 'logbook') renderLogbook();
+  else if (view === 'audit' && canAudit()) renderAudit();
+  else renderDashboard();
 }
-
 function renderDashboard() {
-  const paid = students.filter((s) => s.fee_status === 'Paid').length;
-  const due = students.filter((s) => s.fee_status === 'Due').length;
-  const avgAttendance = students.length ? Math.round(students.reduce((sum, s) => sum + Number(s.attendance || 0), 0) / students.length) : 0;
-
-  return `
-    <div class="notice"><strong>Session pulse.</strong> First Term 2025/2026 is active. The school dashboard is connected to the SQLite database.</div>
-    <div class="kpis">
-      <div class="kpi"><span>On roll</span><b>${students.length}</b><em>Total tracked students</em></div>
-      <div class="kpi"><span>Fee collection</span><b>${paid}</b><em>Paid records</em></div>
-      <div class="kpi"><span>Attendance</span><b>${avgAttendance}%</b><em>Average class attendance</em></div>
-      <div class="kpi"><span>Due</span><b>${due}</b><em>Needs follow-up</em></div>
-    </div>
-    <div class="card">
-      <h3>Quick summary</h3>
-      <table>
-        <thead>
-          <tr><th>Metric</th><th>Value</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Students captured</td><td>${students.length}</td></tr>
-          <tr><td>Boarding houses</td><td>5 live houses</td></tr>
-          <tr><td>Fee status</td><td>${paid} paid / ${due} due</td></tr>
-          <tr><td>Database</td><td>SQLite</td></tr>
-        </tbody>
-      </table>
-    </div>
-  `;
+  const paid = state.students.filter((student) => student.fee_status === 'Paid').length;
+  const avg = state.students.length ? Math.round(state.students.reduce((sum, student) => sum + Number(student.attendance || 0), 0) / state.students.length) : 0;
+  $('view').innerHTML = `<div class="notice"><strong>Secure session active.</strong> Changes and sign-in events are recorded in the audit trail.</div>
+    <div class="kpis"><div class="kpi"><span>Students</span><b>${state.students.length}</b><em>Records on roll</em></div><div class="kpi"><span>Fees marked paid</span><b>${paid}</b><em>Student records</em></div><div class="kpi"><span>Attendance</span><b>${avg}%</b><em>Average recorded</em></div><div class="kpi"><span>Logbook entries</span><b>${state.logbook.length}</b><em>Recent entries</em></div></div>
+    <div class="card"><h3>Workspace</h3><p>Use the student registry for permitted student administration and the logbook to record day-to-day school events. ${canAudit() ? 'The live audit trail is available to administrators.' : ''}</p></div>`;
 }
-
 function renderStudents() {
-  return `
-    <div class="toolbar">
-      <input id="studentSearch" placeholder="Search student name" />
-      <button class="btn btn-navy btn-sm" onclick="openStudentModal()">Add student</button>
-    </div>
-    <div class="card">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th><th>Name</th><th>Class</th><th>House</th><th>State</th><th>Fees</th><th>Attendance</th><th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${students.map((student) => `
-            <tr>
-              <td>${student.id}</td>
-              <td>${student.name}</td>
-              <td>${student.class_name || '-'}</td>
-              <td>${student.house || '-'}</td>
-              <td>${student.state || '-'}</td>
-              <td><span class="tag ${student.fee_status === 'Paid' ? 'ok' : student.fee_status === 'Due' ? 'due' : 'off'}">${student.fee_status || 'Due'}</span></td>
-              <td>${student.attendance || 0}%</td>
-              <td>${student.status || 'Boarding'}</td>
-            </tr>
-          `).join('') || '<tr><td colspan="8">No students found.</td></tr>'}
-        </tbody>
-      </table>
-    </div>
-  `;
+  $('view').innerHTML = `<div class="toolbar">${['admin','principal','dean'].includes(state.user.role) ? '<button class="btn btn-navy btn-sm" id="addStudent">Add student</button>' : ''}</div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Class</th><th>House</th><th>Fees</th><th>Attendance</th></tr></thead><tbody>${state.students.map((s) => `<tr><td>${escapeHtml(s.id)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.class_name || '—')}</td><td>${escapeHtml(s.house || '—')}</td><td>${escapeHtml(s.fee_status || 'Due')}</td><td>${escapeHtml(s.attendance || 0)}%</td></tr>`).join('') || '<tr><td colspan="6">No student records.</td></tr>'}</tbody></table></div></div>`;
+  if ($('addStudent')) $('addStudent').onclick = openStudentForm;
 }
-
-function renderFees() {
-  return `
-    <div class="card">
-      <h3>Fee ledger</h3>
-      <table>
-        <thead><tr><th>Student</th><th>Class</th><th>Fee status</th><th>Attendance</th></tr></thead>
-        <tbody>
-          ${students.map((student) => `
-            <tr>
-              <td>${student.name}</td>
-              <td>${student.class_name || ''}</td>
-              <td><span class="tag ${student.fee_status === 'Paid' ? 'ok' : student.fee_status === 'Due' ? 'due' : 'off'}">${student.fee_status || 'Due'}</span></td>
-              <td>${student.attendance || 0}%</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
+function openStudentForm() {
+  $('view').insertAdjacentHTML('afterbegin', `<form class="card" id="studentForm"><h3>Add student</h3><div class="row"><input name="id" placeholder="Student ID" required maxlength="40"><input name="name" placeholder="Full name" required maxlength="120"><input name="class_name" placeholder="Class"><input name="house" placeholder="House"><select name="fee_status"><option>Due</option><option>Part</option><option>Paid</option></select><input name="attendance" type="number" min="0" max="100" value="0"><input name="state" placeholder="State"><input name="status" value="Boarding" placeholder="Status"><input name="jamb_score" placeholder="JAMB score"><input name="notes" placeholder="Notes"></div><button class="btn btn-navy" type="submit">Save student</button></form>`);
+  $('studentForm').onsubmit = async (event) => { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget)); values.attendance = Number(values.attendance); try { await api('/api/students', { method: 'POST', body: JSON.stringify(values) }); await loadStudents(); showView('students'); toast('Student saved and audited.'); } catch (error) { toast(error.message); } };
 }
-
-function renderTeacher() {
-  return `
-    <div class="card">
-      <h3>Teacher desk</h3>
-      <p>Teacher access is now connected to the database. Use the same demo login and the records will stay persisted in SQLite.</p>
-      <table>
-        <thead><tr><th>Student</th><th>Class</th><th>Attendance</th><th>Notes</th></tr></thead>
-        <tbody>
-          ${students.slice(0, 6).map((student) => `
-            <tr>
-              <td>${student.name}</td>
-              <td>${student.class_name || '-'}</td>
-              <td>${student.attendance || 0}%</td>
-              <td>${student.notes || '-'}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
+function renderLogbook() {
+  $('view').innerHTML = `<form class="card" id="logbookForm"><h3>New logbook entry</h3><div class="row"><select name="category" required><option value="">Choose category</option><option>General</option><option>Academic</option><option>Attendance</option><option>Student welfare</option><option>Facilities</option><option>Incident</option><option>Administration</option></select><input name="subject" placeholder="Subject" required maxlength="160"></div><label for="entryBody">Entry</label><textarea id="entryBody" name="body" rows="5" maxlength="5000" required></textarea><button class="btn btn-navy" type="submit">Record entry</button></form><div id="logEntries">${logEntriesHtml()}</div>`;
+  $('logbookForm').onsubmit = async (event) => { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget)); try { await api('/api/logbook', { method: 'POST', body: JSON.stringify(values) }); await loadLogbook(); renderLogbook(); toast('Logbook entry recorded.'); } catch (error) { toast(error.message); } };
 }
-
-function renderVP() {
-  return `
-    <div class="card">
-      <h3>VP Administration</h3>
-      <table>
-        <thead><tr><th>Event</th><th>Date</th><th>Location</th><th>Status</th></tr></thead>
-        <tbody>
-          ${(vpData.events || []).map((event) => `
-            <tr>
-              <td>${event.title}</td>
-              <td>${event.date}</td>
-              <td>${event.place || event.location || '-'}</td>
-              <td>${event.status || 'Scheduled'}</td>
-            </tr>
-          `).join('') || '<tr><td colspan="4">No events yet.</td></tr>'}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-function openStudentModal() {
-  const html = `
-    <h3>Add / update student</h3>
-    <form id="studentForm">
-      <div class="row">
-        <div>
-          <label>Student ID</label>
-          <input name="id" placeholder="VCM/25/0100" required />
-        </div>
-        <div>
-          <label>Name</label>
-          <input name="name" placeholder="Student full name" required />
-        </div>
-      </div>
-      <div class="row" style="margin-top: 12px;">
-        <div>
-          <label>Class</label>
-          <input name="class_name" placeholder="SSS 2 Science" />
-        </div>
-        <div>
-          <label>House</label>
-          <input name="house" placeholder="Akume House" />
-        </div>
-      </div>
-      <div class="row" style="margin-top: 12px;">
-        <div>
-          <label>State</label>
-          <input name="state" placeholder="Benue" />
-        </div>
-        <div>
-          <label>Fee status</label>
-          <select name="fee_status">
-            <option value="Paid">Paid</option>
-            <option value="Part">Part</option>
-            <option value="Due">Due</option>
-          </select>
-        </div>
-      </div>
-      <div class="row" style="margin-top: 12px;">
-        <div>
-          <label>Attendance</label>
-          <input name="attendance" type="number" min="0" max="100" value="95" />
-        </div>
-        <div>
-          <label>Status</label>
-          <input name="status" value="Boarding" />
-        </div>
-      </div>
-      <div style="margin-top: 12px;">
-        <label>Notes</label>
-        <input name="notes" placeholder="Optional notes" />
-      </div>
-      <div class="toolbar" style="margin-top: 18px;">
-        <button class="btn btn-navy" type="submit">Save</button>
-        <button class="btn btn-ghost" type="button" onclick="closeModal()">Cancel</button>
-      </div>
-    </form>
-  `;
-  document.getElementById('sheet').innerHTML = html;
-  document.getElementById('modal').classList.add('show');
-
-  document.getElementById('studentForm').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const form = new FormData(event.target);
-    const payload = Object.fromEntries(form.entries());
-    payload.attendance = Number(payload.attendance || 0);
-
-    try {
-      const response = await fetch('/api/students', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) throw new Error('Failed to save student');
-      closeModal();
-      await loadStudents();
-      show('students');
-      toast('Student saved to SQLite database.');
-    } catch (error) {
-      console.error(error);
-      toast('Could not save student.');
-    }
+function logEntriesHtml() { return state.logbook.map((item) => `<article class="card"><div class="meta">${escapeHtml(item.category)} · ${escapeHtml(new Date(item.created_at).toLocaleString())} · ${escapeHtml(item.author)}</div><h3>${escapeHtml(item.subject)}</h3><p class="log-body">${escapeHtml(item.body)}</p></article>`).join('') || '<div class="card">No logbook entries yet.</div>'; }
+function auditHtml(items) { return items.map((item) => `<tr><td>${escapeHtml(new Date(item.occurred_at).toLocaleString())}</td><td>${escapeHtml(item.actor_email || 'System')}</td><td>${escapeHtml(item.action)}</td><td>${escapeHtml(item.resource)}${item.resource_id ? ` · ${escapeHtml(item.resource_id)}` : ''}</td><td>${escapeHtml(item.details || '')}</td></tr>`).join(''); }
+function renderAudit() { $('view').innerHTML = `<div class="notice"><strong>Live, append-only event feed.</strong> New events appear as they happen while this page is open.</div><div class="card table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody id="auditRows">${auditHtml(state.audit)}</tbody></table></div>`; }
+async function connectActivity() {
+  if (state.stream) state.stream.close();
+  state.stream = new EventSource('/api/activity/stream');
+  state.stream.onopen = () => { $('connectionStatus').textContent = 'Live'; $('connectionStatus').className = 'tag ok'; };
+  state.stream.onerror = () => { $('connectionStatus').textContent = 'Reconnecting…'; $('connectionStatus').className = 'tag due'; };
+  state.stream.addEventListener('audit', async (event) => {
+    if (!canAudit()) return;
+    const item = JSON.parse(event.data); state.audit.unshift(item); state.audit = state.audit.slice(0, 100);
+    if ($('pageTitle').textContent === 'Live audit trail' && $('auditRows')) $('auditRows').innerHTML = auditHtml(state.audit);
+  });
+  state.stream.addEventListener('logbook', async () => {
+    await loadLogbook();
+    if ($('pageTitle').textContent === 'School logbook') $('logEntries').innerHTML = logEntriesHtml();
   });
 }
-
-function closeModal() {
-  document.getElementById('modal').classList.remove('show');
+async function init() {
+  $('loginForm').addEventListener('submit', login);
+  try {
+    const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    if (!response.ok) return;
+    const { user } = await response.json(); state.user = user;
+    await getCsrf();
+    if (canAudit()) state.audit = await api('/api/audit');
+    await enterApp();
+  } catch (error) { console.error(error); }
 }
-
-window.addEventListener('DOMContentLoaded', () => {
-  init();
-  const teacherSelect = document.getElementById('teachPick');
-  if (teacherSelect) {
-    teacherSelect.innerHTML = [
-      '<option value="teacher@vaatiacollege.com.ng">Mr. T.T. Tyohuna — Mathematics</option>',
-      '<option value="teacher@vaatiacollege.com.ng">Mr. T.T. Tyohuna — Basic Technology</option>'
-    ].join('');
-  }
-});
-
-window.show = show;
-window.login = login;
-window.logout = logout;
-window.fill = fill;
-window.toggleTeachMenu = toggleTeachMenu;
-window.pickTeacher = pickTeacher;
-window.closeModal = closeModal;
-window.openStudentModal = openStudentModal;
-window.toast = toast;
+document.addEventListener('DOMContentLoaded', init);
