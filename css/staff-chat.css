@@ -1,0 +1,30 @@
+/* Staff room styles, isolated from the main dashboard. */
+.staff-chat-layout { max-width: 1000px; margin: 0 auto; }
+.staff-chat-panel { padding: 0; overflow: hidden; }
+.staff-chat-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:22px 24px 16px; border-bottom:1px solid #e8eef7; }
+.staff-chat-header h3 { display:inline-block; margin:0 0 5px 8px; color:#17243a; font-size:1.2rem; }
+.staff-chat-header p { margin:3px 0 0 17px; color:#71809a; font-size:.8rem; }
+.staff-live-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#20ad78; box-shadow:0 0 0 4px rgba(32,173,120,.12); vertical-align:2px; }
+.staff-only-tag { flex:none; padding:5px 9px; border-radius:999px; background:#edf5ff; color:#2e64a4; font-size:.62rem; font-weight:800; letter-spacing:.08em; }
+.staff-chat-notice { margin:14px 18px 0; padding:10px 12px; border-radius:10px; background:#fff9e9; color:#7b6330; font-size:.74rem; line-height:1.5; }
+.staff-chat-messages { display:flex; flex-direction:column; gap:12px; min-height:300px; max-height:52vh; overflow-y:auto; padding:18px; background:linear-gradient(180deg,#f8faff,#f1f5fb); }
+.staff-chat-empty { margin:auto; color:#7d8aa0; text-align:center; font-size:.88rem; }
+.staff-message { max-width:min(82%,720px); padding:12px 14px; border:1px solid #e1e9f4; border-radius:14px 14px 14px 4px; background:#fff; box-shadow:0 5px 14px rgba(15,35,65,.045); }
+.staff-message-mine { align-self:flex-end; border-radius:14px 14px 4px 14px; background:#edf5ff; border-color:#d6e8ff; }
+.staff-message.topic-update { border-left:3px solid #397fe3; }
+.staff-message.topic-student_review { border-left:3px solid #de9b2e; }
+.staff-message.topic-college_trend { border-left:3px solid #21a47d; }
+.staff-message-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:#697990; font-size:.68rem; }
+.staff-message-meta strong { color:#23344d; font-size:.77rem; }
+.staff-message-meta time { margin-left:auto; }
+.staff-message-topic { margin-top:7px; color:#4d76a9; font-size:.62rem; font-weight:800; letter-spacing:.07em; }
+.staff-message p { margin:6px 0 0; color:#26364b; font-size:.87rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.staff-chat-form { padding:16px 18px 18px; background:#fff; }
+.staff-chat-compose-row { display:grid; grid-template-columns: minmax(180px,.8fr) minmax(180px,1fr); gap:12px; }
+.staff-chat-compose-row label,.staff-chat-compose-label { display:grid; gap:5px; color:#5f6e84; font-size:.72rem; font-weight:800; }
+.staff-chat-form select,.staff-chat-form input,.staff-chat-form textarea { width:100%; border:1px solid #dfe8f7; border-radius:10px; padding:10px 12px; color:#18212f; background:#fff; outline:0; }
+.staff-chat-form textarea { margin-top:5px; resize:vertical; line-height:1.5; }
+.staff-chat-submit-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; }
+.staff-chat-submit-row small { color:#7d8aa0; font-size:.68rem; }
+#staffChatError { margin:8px 0 0; color:#a83242; font-size:.75rem; }
+@media (max-width:600px) { .staff-chat-header { padding:17px; }.staff-chat-messages { min-height:260px; max-height:55vh; padding:12px; }.staff-message { max-width:94%; }.staff-chat-compose-row { grid-template-columns:1fr; }.staff-chat-submit-row { align-items:flex-end; }.staff-chat-submit-row small { max-width:55%; } }
